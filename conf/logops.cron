@@ -1,0 +1,16 @@
+# logops 定时任务模板 —— 安装方式： crontab conf/logops.cron
+# 注意：cron 的 PATH 与交互环境不同，所有命令写绝对路径，输出重定向到日志
+SHELL=/bin/bash
+PATH=/usr/local/bin:/usr/bin:/bin
+MAILTO=""
+
+LOG_DIR=/home/qcc/logops
+
+# 每 5 分钟巡检：磁盘 >80%、内存 >90%、容器非 running、端口未监听时 exit 1
+*/5 * * * *  cd $LOG_DIR && ./check.sh   >> $LOG_DIR/out/cron.log 2>&1
+
+# 每天 01:30 出报表（晚于 00:00 的日志切割，避免读到刚创建的空文件）
+30 1 * * *   cd $LOG_DIR && ./analyze.sh >> $LOG_DIR/out/cron.log 2>&1
+
+# 每天 03:30 清理 7 天前的报表副本
+30 3 * * *   find $LOG_DIR/out -name 'report-*.md' -mtime +7 -delete
