@@ -15,17 +15,18 @@ alert() {
   rc=1
 }
 
-use=$(df -P / | awk 'NR==2 {gsub(/%/,"",$5); print $5}')
+use=$(LC_ALL=C df -P / | awk 'NR==2 {gsub(/%/,"",$5); print $5}')
 (( use > DISK_THRESHOLD )) && alert DISK "根分区已用 ${use}%（阈值 ${DISK_THRESHOLD}%）"
 
-mem=$(free | awk '/^Mem:/ {printf "%d", $3*100/$2}')
+# 内存读 /proc/meminfo：free 的表头会随语言环境翻译（中文下是“内存：”），匹配 ^Mem: 会失配
+mem=$(awk '/^MemTotal:/ {t=$2} /^MemAvailable:/ {a=$2} END{printf "%d", (t-a)*100/t}' /proc/meminfo)
 (( mem > MEM_THRESHOLD )) && alert MEM "内存已用 ${mem}%（阈值 ${MEM_THRESHOLD}%）"
 
 if ! docker compose ps --status running --services 2>/dev/null | grep -qx web; then
   alert DOCKER "web 容器未处于 running 状态"
 fi
 
-if ! ss -lnt 2>/dev/null | awk '{print $4}' | grep -q ":${WEB_PORT}$"; then
+if ! LC_ALL=C ss -lnt 2>/dev/null | awk '{print $4}' | grep -q ":${WEB_PORT}$"; then
   alert PORT "宿主端口 ${WEB_PORT} 未监听"
 fi
 
