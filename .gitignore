@@ -6,3 +6,14 @@ out/*
 data/logs/*
 !data/logs/.gitkeep
 *.log
+
+# 虚拟机镜像 / 导出包（体积大，绝不放仓库）
+ubuntu/
+ubuntu.zip
+*.vmdk
+*.vmx
+*.vmxf
+*.vmsd
+*.vmem
+*.nvram
+*.lck/
