@@ -74,8 +74,34 @@ make check                                              # 等价写法
 
 ## 分工表
 
-| 姓名 | 学号 | 角色 | 负责模块 |
-|---|---|---|---|
-| 张三 | 2021______ | 组长 / 架构 | 整体设计、init.sh、deploy.sh、代码评审 |
-| 李四 | 2021______ | 脚本开发 | analyze.sh、check.sh、crontab、测试数据 |
-| 王五 | 2021______ | 容器与文档 | Dockerfile、compose.yml、nginx.conf、README、演示 |
+> 按课程 5.2 的六个岗位划分，每个岗位都要有人负责；可一人多岗，姓名与学号待填。
+> 文件不按人拆目录（会破坏 4.1 的目录结构与脚本里的相对路径），只约定“谁负责哪个文件”。
+
+| 角色 | 姓名 | 学号 | 负责文件 | 对应模块 |
+|---|---|---|---|---|
+| 组长 / 架构 | 张　三 | 2021______ | 整体评审、答辩主讲；`.gitignore`、`.dockerignore`、`.env.example`、`Makefile` | 整体 |
+| 脚本开发 A | 李　四 | 2021______ | `init.sh`、`deploy.sh`（参数解析、退出码、失败回滚） | M1、M5 |
+| 脚本开发 B | 王　五 | 2021______ | `analyze.sh`（六类指标口径、report.md / summary.csv 格式） | M2 |
+| 容器与镜像 | ______ | 2021______ | `Dockerfile`、`compose.yml`、`conf/nginx.conf`、`tools/render_dashboard.py` | M3、M4 |
+| 数据与巡检 | ______ | 2021______ | `check.sh`、`conf/logops.cron`、`samples/generate_log.sh`、`samples/demo-summary.csv`、`data/logs/.gitkeep` | M5 |
+| 测试与文档 | ______ | 2021______ | `README.md`、设计报告、验收清单与截图、演示材料、`out/.gitkeep` | 全部 |
+
+运行期产物不入库，但归属同一负责人：
+
+| 产物 | 产生方式 | 负责人 |
+|---|---|---|
+| `.env` | `init.sh` 生成 | 脚本开发 A |
+| `data/logs/access.log` | `samples/generate_log.sh` 生成 / web 容器追加 | 数据与巡检 |
+| `out/report.md`、`out/summary.csv` | `analyze.sh` 生成 | 脚本开发 B |
+| `out/alert.log`、`out/cron.log` | `check.sh` / crontab 写入 | 数据与巡检 |
+
+**3 人组如何合并**（可一人多岗，但每个模块只能有一个负责人）：
+
+| 成员 | 合并的角色 | 负责文件 |
+|---|---|---|
+| 张三 | 组长 / 架构 + 测试与文档 | `.gitignore` `.dockerignore` `.env.example` `Makefile` `README.md` 报告 |
+| 李四 | 脚本开发 A + 容器与镜像 | `init.sh` `deploy.sh` `Dockerfile` `compose.yml` `conf/nginx.conf` `tools/render_dashboard.py` |
+| 王五 | 脚本开发 B + 数据与巡检 | `analyze.sh` `check.sh` `conf/logops.cron` `samples/` |
+
+**改动约定**：动 `compose.yml` 或 `.env.example` 之前在群里说一声（脚本与容器都依赖它们）；阈值一律改 `.env.example`，不要写死在脚本里。
+
