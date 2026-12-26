@@ -5,6 +5,8 @@ out/*
 !out/.gitkeep
 data/logs/*
 !data/logs/.gitkeep
+data/archive/
+backups/
 *.log
 
 # 虚拟机镜像 / 导出包（体积大，绝不放仓库）

@@ -33,6 +33,16 @@ docker compose version >/dev/null 2>&1 \
 mkdir -p data/logs out conf
 log "目录就绪: data/logs out conf"
 
+# 首次初始化生成 10 万行样例日志，让 clone → init → deploy 三条命令直接跑通
+if [[ ! -s data/logs/access.log ]]; then
+  if [[ -f samples/generate_log.sh ]]; then
+    bash samples/generate_log.sh 100000 > data/logs/access.log
+    log "已生成 10 万行样例日志: data/logs/access.log"
+  else
+    log "缺少 samples/generate_log.sh，跳过样例日志生成"
+  fi
+fi
+
 rand_pw() {
   if command -v openssl >/dev/null 2>&1; then
     openssl rand -hex 16

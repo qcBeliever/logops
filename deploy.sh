@@ -13,7 +13,7 @@ set -a; . ./.env; set +a
 mkdir -p out
 
 step "1/5 构建镜像"
-docker compose build --pull || die "镜像构建失败"
+docker compose build || die "镜像构建失败"
 
 step "2/5 启动容器"
 docker compose up -d --remove-orphans || die "容器启动失败"

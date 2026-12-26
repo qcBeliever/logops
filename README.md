@@ -6,11 +6,14 @@
 
 ```bash
 git clone <仓库地址> logops && cd logops
-./init.sh        # 建目录、查依赖、生成 .env（幂等，可重复执行）
+./init.sh        # 建目录、查依赖、生成 .env；首次会生成 10 万行样例日志（幂等）
 ./deploy.sh      # build → up → 等健康 → 出报告 → 打印访问地址
 ```
 
 跑完打开 `http://<本机IP>:8080/report/` 就能看到 `report.md` 与 `summary.csv`。
+
+> 首次执行 `init.sh` 会在 `data/logs/` 下生成 10 万行样例日志（约 21 MB），已有日志则跳过；
+> 要重新生成可执行 `./samples/generate_log.sh 100000 > data/logs/access.log`。
 
 > 如果仓库不是用 `git clone` 拿到的（例如从压缩包解压、或从 Windows 拷到 Linux），
 > 先补上可执行权限：`chmod +x *.sh samples/*.sh`。
@@ -29,6 +32,9 @@ logops/
 ├── analyze.sh               # 日志分析：--log/--top/--out，出 report.md 与 summary.csv
 ├── check.sh                 # 巡检：磁盘/内存/容器/端口，异常写 alert.log 并 exit 1
 ├── deploy.sh                # 一键交付：build → up → 等健康 → analyze → 打印地址
+├── rotate.sh                # 按天轮转 access.log，清理 7 天前的归档与报表副本
+├── backup.sh                # 数据库全量备份（pg_dump + gzip），保留 7 天
+├── restore.sh               # 从备份文件恢复数据库
 ├── Dockerfile               # web 镜像（多阶段、非 root、含 healthcheck）
 ├── compose.yml              # web + db + 卷 + 网络 + 健康检查
 ├── Makefile                 # make init/deploy/check/report
@@ -47,8 +53,8 @@ logops/
 
 1. 展示结构：`git log --oneline`、`tree -L 2`、本 README 的三条命令。
 2. 幂等：`./init.sh` 连跑两次，第二次输出“`.env` 已存在，跳过”。
-3. 分析：`./samples/generate_log.sh 100000 > data/logs/access.log` 后执行 `./analyze.sh`，
-   打开 `out/report.md` 与 `out/summary.csv`，任指一项现场用 awk 复算。
+3. 分析：`init.sh` 首次已生成 10 万行样例日志（也可 `./samples/generate_log.sh 100000 > data/logs/access.log` 重新生成），
+   执行 `./analyze.sh`，打开 `out/report.md` 与 `out/summary.csv`，任指一项现场用 awk 复算。
 4. 部署：`./deploy.sh`，等 `healthy`，浏览器打开 `/report/`。
 5. 故障：`docker stop logops-web`，执行 `./check.sh`，应看到红色告警、退出码 1，`out/alert.log` 多一行。
 6. 持久化：`docker inspect logops-web --format '{{json .Mounts}}'` 查看挂载，重启容器后 `out/` 与 `data/logs/` 内容仍在。
@@ -59,7 +65,20 @@ logops/
 ./analyze.sh --log data/logs/access.log.1.gz --top 20   # 分析历史归档
 ./check.sh; echo $?                                     # 巡检，正常为 0
 make check                                              # 等价写法
+./rotate.sh                                             # 按天轮转 access.log，清理 7 天前归档
+./backup.sh                                             # 数据库全量备份到 backups/*.sql.gz
+./restore.sh backups/logops-20261226-155500.sql.gz      # 从备份恢复
 ```
+
+## 日志轮转与备份恢复
+
+- `rotate.sh` 每天 03:30 由 cron 调用：把 `data/logs/access.log` 压缩为
+  `data/archive/access-<昨天日期>.log.gz`，再清空原文件；同时删除 `data/archive/` 与
+  `out/archive/` 中修改时间超过 `REPORT_KEEP_DAYS`（默认 7）天的文件。
+- `analyze.sh` 每次运行会在 `out/archive/` 留一份带日期的 `report-<日期>.md` 与
+  `summary-<日期>.csv`，`out/report.md` 始终是最新版本。
+- `backup.sh` 用 `pg_dump --clean --if-exists` 导出整库并 gzip，按 `BACKUP_KEEP_DAYS` 清理旧包；
+  `restore.sh` 支持 `.sql.gz` 与 `.sql`，恢复前建议先停掉写入方。
 
 ## 常见问题
 

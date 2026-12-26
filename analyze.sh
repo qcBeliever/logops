@@ -93,6 +93,11 @@ awk '{c[substr($4,14,2)]++} END{for (k in c) printf "| %s 时 | %d |\n", k, c[k]
   printf '峰值小时,%s\n'   "$peak"
 } > "$OUT/summary.csv"
 
+# 按天留一份归档副本，供 rotate.sh 做 7 天清理；report.md / summary.csv 始终是最新那份
+mkdir -p "$OUT/archive"
+cp "$OUT/report.md" "$OUT/archive/report-$(date +%F).md"
+cp "$OUT/summary.csv" "$OUT/archive/summary-$(date +%F).csv"
+
 log "报告已生成: $OUT/report.md, $OUT/summary.csv（$total 行，$ips 个 IP）"
 
 # 可选：把本周汇总归档进 db；db 不在线时降级，不影响报告

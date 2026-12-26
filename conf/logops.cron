@@ -12,5 +12,8 @@ LOG_DIR=/home/qcc/logops
 # 每天 01:30 出报表（晚于 00:00 的日志切割，避免读到刚创建的空文件）
 30 1 * * *   cd $LOG_DIR && ./analyze.sh >> $LOG_DIR/out/cron.log 2>&1
 
-# 每天 03:30 清理 7 天前的报表副本
-30 3 * * *   find $LOG_DIR/out -name 'report-*.md' -mtime +7 -delete
+# 每天 02:00 数据库全量备份，保留 BACKUP_KEEP_DAYS 天
+0 2 * * *    cd $LOG_DIR && ./backup.sh  >> $LOG_DIR/out/cron.log 2>&1
+
+# 每天 03:30 轮转 access.log，并清理超过 REPORT_KEEP_DAYS 天的归档与报表副本
+30 3 * * *   cd $LOG_DIR && ./rotate.sh  >> $LOG_DIR/out/cron.log 2>&1
