@@ -17,7 +17,7 @@ mkdir -p "$BACKUP_DIR"
 file="$BACKUP_DIR/$DB_NAME-$(date +%Y%m%d-%H%M%S).sql.gz"
 tmp="$file.tmp"
 
-if ! docker compose exec -T db pg_dump -U "$DB_USER" -d "$DB_NAME" --clean --if-exists \
+if ! docker compose exec -T db pg_dump -U "$DB_USER" -d "$DB_NAME" --clean --if-exists </dev/null \
      | gzip > "$tmp"; then
   rm -f "$tmp"
   die "pg_dump 失败"

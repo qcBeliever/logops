@@ -110,6 +110,6 @@ if docker compose ps --status running --services 2>/dev/null | grep -qx db; then
           fivexx bigint, peak_hour text);" \
     -c "INSERT INTO weekly_summary VALUES ('$(date +%G-W%V)', $total, $ips, $fivexx, '$peak')
         ON CONFLICT (week) DO UPDATE SET total = excluded.total, ips = excluded.ips,
-          fivexx = excluded.fivexx, peak_hour = excluded.peak_hour;" >/dev/null \
+          fivexx = excluded.fivexx, peak_hour = excluded.peak_hour;" </dev/null >/dev/null \
     || printf '归档失败（不影响报告生成）\n' >&2
 fi
