@@ -102,7 +102,7 @@ make check                                              # 等价写法
 | 脚本开发 A | ______ | 2021______ | `init.sh`、`deploy.sh`（参数解析、退出码、失败回滚） | M1、M5 |
 | 脚本开发 B | ______ | 2021______ | `analyze.sh`（六类指标口径、report.md / summary.csv 格式） | M2 |
 | 容器与镜像 | ______ | 2021______ | `Dockerfile`、`compose.yml`、`conf/nginx.conf`、`tools/render_dashboard.py` | M3、M4 |
-| 数据与巡检 | ______ | 2021______ | `check.sh`、`conf/logops.cron`、`samples/generate_log.sh`、`samples/demo-summary.csv`、`data/logs/.gitkeep` | M5 |
+| 数据与巡检 | ______ | 2021______ | `check.sh`、`conf/logops.cron`、`rotate.sh`、`backup.sh`、`restore.sh`、`samples/generate_log.sh`、`samples/demo-summary.csv`、`data/logs/.gitkeep` | M5 |
 | 测试与文档 | ______ | 2021______ | `README.md`、设计报告、验收清单与截图、演示材料、`out/.gitkeep` | 全部 |
 
 运行期产物不入库，但归属同一负责人：
