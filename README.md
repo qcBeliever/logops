@@ -187,6 +187,50 @@ docker start logops-web
 | ④ 简易看板 | 已完成 | 构建期用 `tools/render_dashboard.py` 把 `samples/demo-summary.csv` 渲染成 `index.html`，由 nginx 托管 |
 | ⑤ Makefile 封装 | 已完成 | `init` / `deploy` / `build` / `up` / `down` / `check` / `report` / `logs` 共 8 个目标 |
 
+### 选做验证命令
+
+①④⑤（只读，直接看输出）：
+
+```bash
+grep '^FROM' Dockerfile                                      # ① 两阶段：python builder / nginx runtime
+docker images logops-web:1.0                                 # ① 73.7 MB
+curl -s http://127.0.0.1:8080/ | grep -o '<title>[^<]*</title>'   # ④ 课程网站访问周报
+curl -s http://127.0.0.1:8080/ | grep -c 'class="card"'      # ④ 6 张指标卡片
+grep -E '^[a-z]+:' Makefile                                  # ⑤ 8 个目标
+```
+
+②③（先装 cron，再做一次演练）：
+
+```bash
+crontab conf/logops.cron && crontab -l     # 每 5 分钟巡检；01:30 分析；02:00 备份；03:30 轮转
+
+# ② 日志轮转 + 7 天清理
+cp data/logs/access.log /tmp/access.log.before-rotate
+mkdir -p data/archive
+touch -d '8 days ago' data/archive/access-2000-01-01.log.gz   # 造一个 8 天前的旧归档
+./rotate.sh
+ls -lh data/archive/                        # 出现 access-<昨天日期>.log.gz
+wc -l data/logs/access.log                  # 0
+gzip -dc data/archive/access-$(date -d yesterday +%F).log.gz | wc -l
+cp /tmp/access.log.before-rotate data/logs/access.log   # 恢复演示前的日志
+
+# ③ 备份 → 删表 → 恢复
+set -a; . ./.env; set +a
+./backup.sh
+file=$(ls -t backups/*.sql.gz | head -1)
+docker compose exec -T db psql -U "$DB_USER" -d "$DB_NAME" -c 'select * from weekly_summary;' </dev/null
+docker compose exec -T db psql -U "$DB_USER" -d "$DB_NAME" -c 'drop table weekly_summary;' </dev/null
+./restore.sh "$file"
+docker compose exec -T db psql -U "$DB_USER" -d "$DB_NAME" -c 'select * from weekly_summary;' </dev/null
+
+# ③ 备份保留期：造一个 8 天前的旧包，再备份一次，旧包应被删除
+touch -d '8 days ago' backups/logops-20000101-000000.sql.gz
+./backup.sh
+```
+
+> `docker compose exec` 后面的 `</dev/null` 是给“把命令粘进脚本批量执行”用的，防止它吃掉 stdin 里后面的命令；交互手敲可以省略。
+> ② 中归档文件名里的日期是“昨天”，由 `rotate.sh` 按 `date -d yesterday` 生成。
+
 ## 日志轮转、备份与恢复
 
 - `rotate.sh` 每天 03:30 由 cron 调用：把 `data/logs/access.log` 压缩为
