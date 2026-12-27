@@ -175,13 +175,7 @@ docker start logops-web
 
 预期：退出码先 0 后 1；`alert.log` 追加 `DOCKER` 与 `PORT` 两行告警；`docker start` 后再执行 `./check.sh` 恢复为 0。
 
-### 13. 讲解清楚（无命令）
 
-现场说清三个取舍：按生命周期分脚本、web 与 db 分容器、阈值 80% / 90% 的来源，见报告 2.2 节。
-
-### 14. 组员应答（无命令）
-
-按下方分工表，回答各自负责模块的问题。
 
 ## 选做完成情况
 
@@ -239,13 +233,6 @@ make check                                              # 等价写法
 | 李昊然 | 数据与巡检 | 日志准备、`check.sh`、`crontab`、告警规则 | M5 |
 | 彭鑫 | 测试与文档 | 验收清单逐项测试、`README`、报告、演示材料 | 全部 |
 
-运行期产物不入库，但归属同一负责人：
 
-| 产物 | 产生方式 | 负责人 |
-|---|---|---|
-| `.env` | `init.sh` 生成 | 脚本开发 A |
-| `data/logs/access.log` | `samples/generate_log.sh` 生成 / web 容器追加 | 数据与巡检 |
-| `out/report.md`、`out/summary.csv` | `analyze.sh` 生成 | 脚本开发 B |
-| `out/alert.log`、`out/cron.log` | `check.sh` / crontab 写入 | 数据与巡检 |
 
 **改动约定**：动 `compose.yml` 或 `.env.example` 之前先在群里说一声（脚本与容器都依赖它们）；阈值一律改 `.env.example`，不要写死在脚本里。
