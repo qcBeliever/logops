@@ -192,29 +192,27 @@ docker start logops-web
 ①④⑤（只读，直接看输出）：
 
 ```bash
-grep '^FROM' Dockerfile                                      # ① 两阶段：python builder / nginx runtime
-docker images logops-web:1.0                                 # ① 73.7 MB
-curl -s http://127.0.0.1:8080/ | grep -o '<title>[^<]*</title>'   # ④ 课程网站访问周报
-curl -s http://127.0.0.1:8080/ | grep -c 'class="card"'      # ④ 6 张指标卡片
-grep -E '^[a-z]+:' Makefile                                  # ⑤ 8 个目标
+grep '^FROM' Dockerfile
+docker images logops-web:1.0
+curl -s http://127.0.0.1:8080/ | grep -o '<title>[^<]*</title>'
+curl -s http://127.0.0.1:8080/ | grep -c 'class="card"'
+grep -E '^[a-z]+:' Makefile
 ```
 
 ②③（先装 cron，再做一次演练）：
 
 ```bash
-crontab conf/logops.cron && crontab -l     # 每 5 分钟巡检；01:30 分析；02:00 备份；03:30 轮转
+crontab conf/logops.cron && crontab -l
 
-# ② 日志轮转 + 7 天清理
 cp data/logs/access.log /tmp/access.log.before-rotate
 mkdir -p data/archive
-touch -d '8 days ago' data/archive/access-2000-01-01.log.gz   # 造一个 8 天前的旧归档
+touch -d '8 days ago' data/archive/access-2000-01-01.log.gz
 ./rotate.sh
-ls -lh data/archive/                        # 出现 access-<昨天日期>.log.gz
-wc -l data/logs/access.log                  # 0
+ls -lh data/archive/
+wc -l data/logs/access.log
 gzip -dc data/archive/access-$(date -d yesterday +%F).log.gz | wc -l
-cp /tmp/access.log.before-rotate data/logs/access.log   # 恢复演示前的日志
+cp /tmp/access.log.before-rotate data/logs/access.log
 
-# ③ 备份 → 删表 → 恢复
 set -a; . ./.env; set +a
 ./backup.sh
 file=$(ls -t backups/*.sql.gz | head -1)
@@ -223,7 +221,6 @@ docker compose exec -T db psql -U "$DB_USER" -d "$DB_NAME" -c 'drop table weekly
 ./restore.sh "$file"
 docker compose exec -T db psql -U "$DB_USER" -d "$DB_NAME" -c 'select * from weekly_summary;' </dev/null
 
-# ③ 备份保留期：造一个 8 天前的旧包，再备份一次，旧包应被删除
 touch -d '8 days ago' backups/logops-20000101-000000.sql.gz
 ./backup.sh
 ```
