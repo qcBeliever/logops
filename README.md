@@ -274,7 +274,7 @@ make check                                              # 等价写法
 | 刘明辉 | 脚本开发 A | `init.sh`、`deploy.sh` 与参数解析、错误处理 | M1、M5 |
 | 李昊然 | 脚本开发 B | `analyze.sh` 的指标算法与报表格式 | M2 |
 | 任禹翔 | 容器与镜像 | `Dockerfile`、`compose.yml`、卷与网络、健康检查 | M3、M4 |
-| 李昊然 | 数据与巡检 | 日志准备、`check.sh`、`crontab`、告警规则 | M5 |
+| 刘水生 | 数据与巡检 | 日志准备、`check.sh`、`crontab`、告警规则 | M5 |
 | 彭鑫 | 测试与文档 | 验收清单逐项测试、`README`、报告、演示材料 | 全部 |
 
 
