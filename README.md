@@ -52,9 +52,9 @@ logops/
 
 ## 逐项验收命令（14 项，按执行顺序）
 
-以下命令都在仓库根目录执行。验收单编号为 1—14，但 7—11 依赖服务已经启动，实际按
+验收单编号为 1—14，但 7—11 依赖服务已经启动，实际按
 **1 → 2 → 3 → 4 → 5 → 6 → 12 → 7 → 8 → 9 → 10 → 11 → 13 → 14** 的顺序做：
-前六项准备并核对报表，第 12 项把服务拉起来，接着检查镜像、运行用户、健康、持久化和告警，最后两项现场讲解与问答。
+前六项准备并核对报表，第 12 项把服务拉起来，接着检查镜像、运行用户、健康、持久化和告警。
 
 ### 1. 仓库可 clone
 
@@ -63,8 +63,8 @@ git clone https://github.com/qcBeliever/logops.git logops && cd logops
 git log --oneline | wc -l
 git ls-files | wc -l
 ```
-
-预期：能列出提交历史；`git ls-files` 为 21 个文件（提交数随文档修订增加，验收时为 15 个）。
+git clone https://gitee.com/qcb369258/logops.git logops && cd logops
+预期：能列出提交历史；`git ls-files` 为 21 个文件。
 
 ### 2. init.sh 幂等
 
@@ -189,30 +189,32 @@ docker start logops-web
 
 ### 选做验证命令
 
-①④⑤（只读，直接看输出）：
+①④⑤：
 
 ```bash
-grep '^FROM' Dockerfile
-docker images logops-web:1.0
-curl -s http://127.0.0.1:8080/ | grep -o '<title>[^<]*</title>'
-curl -s http://127.0.0.1:8080/ | grep -c 'class="card"'
-grep -E '^[a-z]+:' Makefile
+grep '^FROM' Dockerfile                                      # ① 两阶段：python builder / nginx runtime
+docker images logops-web:1.0                                 # ① 73.7 MB
+curl -s http://127.0.0.1:8080/ | grep -o '<title>[^<]*</title>'   # ④ 课程网站访问周报
+curl -s http://127.0.0.1:8080/ | grep -c 'class="card"'      # ④ 6 张指标卡片
+grep -E '^[a-z]+:' Makefile                                  # ⑤ 8 个目标
 ```
 
-②③（先装 cron，再做一次演练）：
+②③
 
 ```bash
-crontab conf/logops.cron && crontab -l
+crontab conf/logops.cron && crontab -l     # 每 5 分钟巡检；01:30 分析；02:00 备份；03:30 轮转
 
+# ② 日志轮转 + 7 天清理
 cp data/logs/access.log /tmp/access.log.before-rotate
 mkdir -p data/archive
-touch -d '8 days ago' data/archive/access-2000-01-01.log.gz
+touch -d '8 days ago' data/archive/access-2000-01-01.log.gz   # 造一个 8 天前的旧归档
 ./rotate.sh
-ls -lh data/archive/
-wc -l data/logs/access.log
+ls -lh data/archive/                        # 出现 access-<昨天日期>.log.gz
+wc -l data/logs/access.log                  # 0
 gzip -dc data/archive/access-$(date -d yesterday +%F).log.gz | wc -l
-cp /tmp/access.log.before-rotate data/logs/access.log
+cp /tmp/access.log.before-rotate data/logs/access.log   # 恢复演示前的日志
 
+# ③ 备份 → 删表 → 恢复
 set -a; . ./.env; set +a
 ./backup.sh
 file=$(ls -t backups/*.sql.gz | head -1)
@@ -221,6 +223,7 @@ docker compose exec -T db psql -U "$DB_USER" -d "$DB_NAME" -c 'drop table weekly
 ./restore.sh "$file"
 docker compose exec -T db psql -U "$DB_USER" -d "$DB_NAME" -c 'select * from weekly_summary;' </dev/null
 
+# ③ 备份保留期：造一个 8 天前的旧包，再备份一次，旧包应被删除
 touch -d '8 days ago' backups/logops-20000101-000000.sql.gz
 ./backup.sh
 ```
@@ -276,4 +279,3 @@ make check                                              # 等价写法
 
 
 
-**改动约定**：动 `compose.yml` 或 `.env.example` 之前先在群里说一声（脚本与容器都依赖它们）；阈值一律改 `.env.example`，不要写死在脚本里。
