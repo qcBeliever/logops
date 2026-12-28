@@ -5,7 +5,7 @@
 ## 三条命令
 
 ```bash
-git clone <仓库地址> logops && cd logops
+git clone https://github.com/qcBeliever/logops.git logops && cd logops
 ./init.sh        # 建目录、查依赖、生成 .env；首次生成 10 万行样例日志（幂等）
 ./deploy.sh      # build → up → 等健康 → 生成报告 → 打印访问地址
 ```
@@ -59,7 +59,7 @@ logops/
 ### 1. 仓库可 clone
 
 ```bash
-git clone <仓库地址> logops && cd logops
+git clone https://github.com/qcBeliever/logops.git logops && cd logops
 git log --oneline | wc -l
 git ls-files | wc -l
 ```
